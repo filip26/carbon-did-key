@@ -26,13 +26,20 @@ import com.apicatalog.uvarint.UVarInt;
 @DisplayName("JWK Method Factory")
 class JwkMethodFactoryTest {
 
-    static final DidKey.Parser KEY_PARSER = DidKey.parser(MultibaseDecoder.getInstance(
-            Multibase.BASE_58_BTC,
-            Multibase.BASE_64_URL)::decode);
+    static final DidKey.Provider DID_KEY_PROVIDER = DidKey.newProvider(
+            // accepted multibase encodings
+            MultibaseDecoder.getInstance(
+                    Multibase.BASE_58_BTC,
+                    Multibase.BASE_64_URL)::decode);
 
-    static final JwkMethodFactory FACTORY = JwkMethodFactory.newBuilder()
+    static final JwkMethodFactory JWK_FACTORY = JwkMethodFactory.newBuilder()
             .codecDecoder(b -> (int) UVarInt.decode(b))
-            .p256().p384().ed25519().secp256k1()
+            // supported algorithms
+            .p256()
+            .p384()
+            .ed25519()
+            .secp256k1()
+            // custom algorithms to support
             .generator(KeyCodec.BLS12_381_G1_PUBLIC_CODE,
                     key -> JwkMethodFactory.Builder.getJwk("Bls12381G1", key.publicKey(), 2, 48))
             .generator(KeyCodec.BLS12_381_G2_PUBLIC_CODE,
@@ -44,9 +51,9 @@ class JwkMethodFactoryTest {
     void createMethod(URI did, Map<String, Object> expected) throws DidException {
 
         var didUrl = DidUrl.from(did);
-        var didKey = KEY_PARSER.from(did);
+        var didKey = DID_KEY_PROVIDER.from(did);
 
-        var method = FACTORY.createMethod(didUrl, didKey);
+        var method = JWK_FACTORY.createMethod(didUrl, didKey);
 
         assertJwkMethod(method, didUrl, expected);
     }

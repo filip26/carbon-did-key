@@ -28,7 +28,7 @@ import com.apicatalog.did.method.JsonWebKey;
  * The returned verification methods contain a JWK-formatted public key.
  * </p>
  */
-public class JwkMethodFactory implements DidKeyResolver.MethodFactory {
+public final class JwkMethodFactory implements DidKeyResolver.MethodFactory {
 
     public static final int ED25519_PUBLIC_KEY_CODE = 0xed;
     public static final int P256_PUBLIC_KEY_CODE = 0x1200;

@@ -145,8 +145,8 @@ public record DidKey(
         return false;
     }
 
-    public static Parser parser(Function<String, byte[]> multibaseDecoder) {
-        return new Parser(multibaseDecoder);
+    public static Provider newProvider(Function<String, byte[]> multibaseDecoder) {
+        return new Provider(multibaseDecoder);
     }
 
     /**
@@ -157,11 +157,11 @@ public record DidKey(
         return value != null && !value.isBlank();
     }
 
-    public static class Parser {
+    public static class Provider {
 
         private final Function<String, byte[]> multibaseDecoder;
 
-        private Parser(Function<String, byte[]> multibaseDecoder) {
+        private Provider(Function<String, byte[]> multibaseDecoder) {
             this.multibaseDecoder = multibaseDecoder;
         }
 

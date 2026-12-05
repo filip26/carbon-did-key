@@ -28,7 +28,7 @@ import com.apicatalog.uvarint.UVarInt;
 @DisplayName("DID Key Resolver")
 class DidKeyResolverTest {
 
-    static final JwkMethodFactory FACTORY = JwkMethodFactory.newBuilder()
+    static final JwkMethodFactory JWK_FACTORY = JwkMethodFactory.newBuilder()
             .codecDecoder(b -> (int) UVarInt.decode(b))
             .p256().p384().ed25519().secp256k1()
             .generator(KeyCodec.BLS12_381_G1_PUBLIC_CODE,
@@ -37,10 +37,10 @@ class DidKeyResolverTest {
                     key -> JwkMethodFactory.Builder.getJwk("Bls12381G2", key.publicKey(), 2, 96))
             .build();
 
-    static final DidKeyResolver KEY_RESOLVER = DidKeyResolver.newBuilder()
+    static final DidKeyResolver DID_KEY_RESOLVER = DidKeyResolver.newBuilder()
             .multibaseDecoder(MultibaseDecoder.getInstance()::decode)
             .multikey()
-            .method(JsonWebKey.TYPE_NAME, FACTORY)
+            .jsonWebKey(JWK_FACTORY)
             .build();
 
     static final Set<Relationship> RELS = Set.of(
@@ -56,7 +56,7 @@ class DidKeyResolverTest {
 
         var didUrl = DidUrl.parse(did);
 
-        var documentWitMetadata = KEY_RESOLVER.resolve(didUrl, Map.of());
+        var documentWitMetadata = DID_KEY_RESOLVER.resolve(didUrl, Map.of());
         assertNotNull(documentWitMetadata);
         assertNull(documentWitMetadata.metadata());
 
@@ -95,7 +95,7 @@ class DidKeyResolverTest {
 
         var didUrl = DidUrl.parse(did);
 
-        var documentWitMetadata = KEY_RESOLVER.resolve(
+        var documentWitMetadata = DID_KEY_RESOLVER.resolve(
                 didUrl,
                 Map.of(
                         DidKeyResolver.OPTION_PUBLIC_KEY_FORMAT,
@@ -208,5 +208,4 @@ class DidKeyResolverTest {
                                 "crv", "Ed25519",
                                 "x", "Zmq-CJA17UpFeVmJ-nIKDuDEhUnoRSNIXFbxyBtCh6Y")));
     }
-
 }

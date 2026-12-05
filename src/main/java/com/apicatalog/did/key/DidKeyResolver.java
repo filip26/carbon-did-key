@@ -12,6 +12,8 @@ import com.apicatalog.did.Did;
 import com.apicatalog.did.DidDocument;
 import com.apicatalog.did.DidDocument.Relationship;
 import com.apicatalog.did.DidUrl;
+import com.apicatalog.did.key.jwk.JwkMethodFactory;
+import com.apicatalog.did.method.JsonWebKey;
 import com.apicatalog.did.method.MultiKey;
 import com.apicatalog.did.method.VerificationMethod;
 
@@ -64,22 +66,19 @@ public final class DidKeyResolver implements
     public static final String OPTION_DEFAULT_CONTEXT = "defaultContext";
     public static final String OPTION_ENCRYPTION_KEY_DERIVATION = "encryptionKeyDerivation";
 
-    private final DidKey.Parser didKeyParser;
+    private final DidKey.Provider provider;
     private final Map<String, MethodFactory> methodProviders;
     private final String defaultMethod;
 
-    public DidKeyResolver(DidKey.Parser didKeyParser, Map<String, MethodFactory> methodProviders,
+    public DidKeyResolver(DidKey.Provider provider, Map<String, MethodFactory> methodProviders,
             String defaultMethod) {
-        this.didKeyParser = didKeyParser;
+        this.provider = provider;
         this.methodProviders = methodProviders;
         this.defaultMethod = defaultMethod;
     }
 
     @Override
     public DidDocument.WithMetadata resolve(DidUrl url, Map<String, Object> options) {
-
-        Objects.requireNonNull(url);
-        Objects.requireNonNull(options);
 
         if (!DidKey.isDidKey(url)) {
             throw new IllegalArgumentException();
@@ -88,18 +87,13 @@ public final class DidKeyResolver implements
         if (url.query() != null || url.path() != null) {
             throw new IllegalArgumentException();
         }
-        var didKey = didKeyParser.from(url.methodSpecificId());
 
-        var type = options.getOrDefault(OPTION_PUBLIC_KEY_FORMAT, defaultMethod);
-
-        var methodProvider = methodProviders.get(type);
-
-        if (methodProvider == null) {
-            throw new IllegalArgumentException();
-        }
-
-        return new Document.WithMetadata(null,
-                new Document(url.toDid(), SUPPORTED_RELS, List.of(methodProvider.createMethod(url, didKey))));
+        return new Document.WithMetadata(
+                null,
+                new Document(
+                        url.toDid(),
+                        SUPPORTED_RELS,
+                        List.of(resolveMethod(url, options))));
     }
 
     @Override
@@ -109,18 +103,25 @@ public final class DidKeyResolver implements
             Map<String, Object> options) {
 
         Objects.requireNonNull(url);
-        Objects.requireNonNull(rel);
+        // all rels are accepted
         Objects.requireNonNull(options);
 
         if (!DidKey.isDidKey(url)) {
             throw new IllegalArgumentException();
         }
 
-        if (url.fragment().isBlank()) {
+        if (url.fragment() == null || url.fragment().isBlank()) {
             throw new IllegalArgumentException();
         }
 
-        var didKey = didKeyParser.from(url.methodSpecificId());
+        return resolveMethod(url, options);
+    }
+
+    private VerificationMethod resolveMethod(
+            DidUrl url,
+            Map<String, Object> options) {
+
+        var didKey = provider.from(url.methodSpecificId());
 
         var type = options.getOrDefault(OPTION_PUBLIC_KEY_FORMAT, defaultMethod);
 
@@ -172,6 +173,10 @@ public final class DidKeyResolver implements
             return method(MultiKey.TYPE_NAME, DidKeyResolver::createMultiKey);
         }
 
+        public Builder jsonWebKey(JwkMethodFactory factory) {
+            return method(JsonWebKey.TYPE_NAME, factory);
+        }
+
         public Builder multibaseDecoder(Function<String, byte[]> multibaseDecoder) {
             this.multibaseDecoder = multibaseDecoder;
             return this;
@@ -202,7 +207,7 @@ public final class DidKeyResolver implements
                 defaultMethod = methods.keySet().iterator().next();
             }
 
-            return new DidKeyResolver(DidKey.parser(multibaseDecoder), Map.copyOf(methods), defaultMethod);
+            return new DidKeyResolver(DidKey.newProvider(multibaseDecoder), Map.copyOf(methods), defaultMethod);
         }
     }
 

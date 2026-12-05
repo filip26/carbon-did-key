@@ -28,7 +28,7 @@ class DidKeyParserTest {
 
     static final MulticodecDecoder CODECS = MulticodecDecoder.newInstance(Tag.Key);
 
-    static final DidKey.Parser KEY_PARSER = DidKey.parser(MultibaseDecoder.getInstance(
+    static final DidKey.Provider KEY_PARSER = DidKey.newProvider(MultibaseDecoder.getInstance(
             Multibase.BASE_58_BTC,
             Multibase.BASE_64_URL)::decode);
 
