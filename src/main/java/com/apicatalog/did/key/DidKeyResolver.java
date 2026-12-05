@@ -5,16 +5,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
 import com.apicatalog.did.Did;
 import com.apicatalog.did.DidDocument;
 import com.apicatalog.did.DidDocument.Relationship;
+import com.apicatalog.did.DidUrl;
 import com.apicatalog.did.method.MultiKey;
 import com.apicatalog.did.method.VerificationMethod;
-import com.apicatalog.did.DidUrl;
 
 /**
  * DID resolver implementation for the {@code did:key} method.
@@ -25,9 +24,8 @@ import com.apicatalog.did.DidUrl;
  * </p>
  *
  */
-public class DidKeyResolver implements
+public final class DidKeyResolver implements
         VerificationMethod.Resolver,
-        VerificationMethod.Dereferencer,
         DidDocument.Resolver {
 
     /**
@@ -79,6 +77,10 @@ public class DidKeyResolver implements
 
     @Override
     public DidDocument.WithMetadata resolve(DidUrl url, Map<String, Object> options) {
+
+        Objects.requireNonNull(url);
+        Objects.requireNonNull(options);
+
         if (!DidKey.isDidKey(url)) {
             throw new IllegalArgumentException();
         }
@@ -101,9 +103,20 @@ public class DidKeyResolver implements
     }
 
     @Override
-    public Optional<VerificationMethod> resolveMethod(DidUrl url, Relationship rel, Map<String, Object> options) {
+    public VerificationMethod resolveMethod(
+            DidUrl url,
+            Relationship rel,
+            Map<String, Object> options) {
 
-        if (url.fragment() == null || url.fragment().isBlank()) {
+        Objects.requireNonNull(url);
+        Objects.requireNonNull(rel);
+        Objects.requireNonNull(options);
+
+        if (!DidKey.isDidKey(url)) {
+            throw new IllegalArgumentException();
+        }
+
+        if (url.fragment().isBlank()) {
             throw new IllegalArgumentException();
         }
 
@@ -117,29 +130,7 @@ public class DidKeyResolver implements
             throw new IllegalArgumentException();
         }
 
-        return Optional.of(methodProvider.createMethod(url, didKey));
-    }
-
-    @Override
-    public Optional<VerificationMethod> findMethod(DidDocument document, DidUrl url, Relationship rel) {
-
-        if (url.fragment() == null || url.fragment().isBlank()) {
-            throw new IllegalArgumentException();
-        }
-
-        var methods = document.methods(rel);
-
-        if (methods == null || methods.isEmpty()) {
-            return Optional.empty();
-        }
-
-        for (var method : methods) {
-            if (method.id().equals(url)) {
-                return Optional.of(method);
-            }
-        }
-
-        return Optional.empty();
+        return methodProvider.createMethod(url, didKey);
     }
 
     public static Builder newBuilder() {
@@ -147,7 +138,7 @@ public class DidKeyResolver implements
     }
 
     private static MultiKey createMultiKey(DidUrl url, DidKey key) {
-        return new MultiKey(url, MultiKey.TYPE_NAME, url.toDid(), null, null, key.publicKey(), null);
+        return key.toMultiKey(url);
     }
 
     public static class Builder {

@@ -6,6 +6,7 @@ import java.util.function.Function;
 
 import com.apicatalog.did.Did;
 import com.apicatalog.did.DidUrl;
+import com.apicatalog.did.method.MultiKey;
 
 /**
  * Immutable {@code did:key} identifier.
@@ -98,6 +99,10 @@ public record DidKey(
      */
     public String version() {
         return version;
+    }
+
+    public MultiKey toMultiKey(DidUrl url) {
+        return new MultiKey(url, MultiKey.TYPE_NAME, url.toDid(), null, null, publicKey, null);
     }
 
     public static boolean isMethodSpecificId(String input) {
